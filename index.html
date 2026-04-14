@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bomb-Lota" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#FF6B35" />
+  <title>Misión Carlota 💣</title>
+
+  <!-- PWA Manifest embebido via blob (se inyecta por JS) -->
+
+  <!-- Apple Touch Icons generados via canvas (se inyectan por JS) -->
+  <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="favicon" rel="icon" type="image/png" href="" />
+
+  <style>
+    /* ============================================================
+       VARIABLES Y RESET
+    ============================================================ */
+    :root {
+      --bg:          #FFF9F0;
+      --surface:     #FFFFFF;
+      --primary:     #FF6B35;
+      --secondary:   #F7C59F;
+      --accent:      #E8A838;
+      --coral:       #FF4757;
+      --text:        #3D2B1F;
+      --text-soft:   #8B6A5A;
+      --shadow:      rgba(255, 107, 53, 0.25);
+      --radius:      18px;
+      --radius-lg:   28px;
+      --transition:  0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* MODO NINJA */
+    body.ninja {
+      --bg:        #1A1208;
+      --surface:   #2A1F10;
+      --primary:   #E05A20;
+      --secondary: #3D2B1A;
+      --accent:    #C8902A;
+      --text:      #F5E6D0;
+      --text-soft: #A08060;
+      --shadow:    rgba(224, 90, 32, 0.3);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { height: 100%; }
+
+    body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      transition: background 0.5s ease, color 0.5s ease;
+      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* ============================================================
+       LAYOUT PRINCIPAL
+    ============================================================ */
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ============================================================
+       HEADER
+    ============================================================ */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0 4px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header-title h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+      color: var(--primary);
+    }
+
+    .header-title span {
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    /* Toggle Ninja */
+    .ninja-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .ninja-toggle-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .toggle-track {
+      width: 44px;
+      height: 24px;
+      background: var(--secondary);
+      border-radius: 12px;
+      position: relative;
+      transition: background 0.3s ease;
+    }
+
+    .toggle-track.active { background: var(--primary); }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .toggle-track.active .toggle-thumb { transform: translateX(20px); }
+
+    /* ============================================================
+       TARJETA BASE
+    ============================================================ */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 4px 20px var(--shadow), 0 1px 4px rgba(0,0,0,0.06);
+      transition: background 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-soft);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ============================================================
+       SECCIÓN BOMBA + TEMPORIZADOR
+    ============================================================ */
+    .bomb-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 24px 20px;
+    }
+
+    /* Bomba SVG */
+    .bomb-wrapper {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bomb-svg {
+      width: 130px;
+      height: 130px;
+      filter: drop-shadow(0 8px 24px var(--shadow));
+      animation: bombFloat 3s ease-in-out infinite;
+      transform-origin: center;
+      transition: filter 0.5s ease;
+    }
+
+    @keyframes bombFloat {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50%       { transform: translateY(-8px) rotate(2deg); }
+    }
+
+    /* Vibración cuando corre el tiempo */
+    .bomb-svg.ticking {
+      animation: bombTick 0.5s ease-in-out infinite;
+    }
+
+    @keyframes bombTick {
+      0%   { transform: rotate(-3deg) scale(1); }
+      25%  { transform: rotate(3deg) scale(1.02); }
+      50%  { transform: rotate(-2deg) scale(1); }
+      75%  { transform: rotate(2deg) scale(1.02); }
+      100% { transform: rotate(-3deg) scale(1); }
+    }
+
+    /* Vibración intensa (últimos 10s) */
+    .bomb-svg.urgent {
+      animation: bombUrgent 0.2s ease-in-out infinite;
+    }
+
+    @keyframes bombUrgent {
+      0%   { transform: rotate(-5deg) scale(1.05); }
+      50%  { transform: rotate(5deg) scale(0.97); }
+      100% { transform: rotate(-5deg) scale(1.05); }
+    }
+
+    /* EXPLOSIÓN */
+    .bomb-svg.exploding {
+      animation: explode 0.6s ease-out forwards;
+    }
+
+    @keyframes explode {
+      0%   { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 0 #FF6B35); }
+      30%  { transform: scale(1.8); opacity: 1; filter: drop-shadow(0 0 40px #FF4757) brightness(2); }
+      60%  { transform: scale(2.5); opacity: 0.6; }
+      100% { transform: scale(0.1); opacity: 0; }
+    }
+
+    /* Partículas de explosión */
+    .explosion-particles {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      pointer-events: none;
+      display: none;
+    }
+
+    .explosion-particles.active { display: block; }
+
+    .particle {
+      position: absolute;
+      font-size: 1.8rem;
+      animation: particleFly 1s ease-out forwards;
+      transform-origin: center;
+    }
+
+    @keyframes particleFly {
+      0%   { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(1.5); opacity: 0; }
+    }
+
+    /* Display del tiempo */
+    .time-display {
+      text-align: center;
+    }
+
+    .time-digits {
+      font-size: 4rem;
+      font-weight: 900;
+      letter-spacing: -2px;
+      color: var(--primary);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.3s ease;
+    }
+
+    .time-digits.urgent { color: var(--coral); }
+
+    .time-label {
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+
+    /* Barra de progreso */
+    .progress-bar-wrap {
+      width: 100%;
+      height: 8px;
+      background: var(--secondary);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--primary));
+      border-radius: 4px;
+      transition: width 1s linear, background 0.5s ease;
+    }
+
+    .progress-bar-fill.urgent {
+      background: linear-gradient(90deg, var(--primary), var(--coral));
+    }
+
+    /* ============================================================
+       CONFIGURACIÓN DEL TIEMPO
+    ============================================================ */
+    .time-config {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .time-presets {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      flex: 1;
+      min-width: 60px;
+      padding: 10px 8px;
+      border: 2px solid var(--secondary);
+      background: transparent;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .preset-btn:hover,
+    .preset-btn.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: white;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    .custom-time-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .custom-time-row label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+
+    .time-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 2px solid var(--secondary);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.5s ease;
+    }
+
+    .time-input:focus { border-color: var(--primary); }
+
+    /* ============================================================
+       BOTONES DE CONTROL
+    ============================================================ */
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 16px 12px;
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all var(--transition);
+      letter-spacing: 0.3px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background 0.2s ease;
+    }
+
+    .btn:hover::after { background: rgba(255,255,255,0.15); }
+    .btn:active { transform: scale(0.96); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--coral));
+      color: white;
+      box-shadow: 0 6px 20px var(--shadow);
+    }
+
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px var(--shadow); }
+
+    .btn-abort {
+      background: linear-gradient(135deg, #2D2D2D, #1A1A1A);
+      color: white;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+
+    body.ninja .btn-abort {
+      background: linear-gradient(135deg, #3D2B1A, #2A1F10);
+    }
+
+    .btn-abort:hover { transform: translateY(-2px); }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--text);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    /* ============================================================
+       CUARTEL DE TAREAS
+    ============================================================ */
+    .task-add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .emoji-picker-btn {
+      width: 46px;
+      height: 46px;
+      border: 2px solid var(--secondary);
+      border-radius: var(--radius);
+      background: var(--bg);
+      font-size: 1.3rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+      flex-shrink: 0;
+    }
+
+    .emoji-picker-btn:hover {
+      border-color: var(--primary);
+      transform: scale(1.1);
+    }
+
+    .task-input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 2px solid var(--secondary);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.5s ease;
+    }
+
+    .task-input:focus { border-color: var(--primary); }
+    .task-input::placeholder { color: var(--text-soft); }
+
+    .task-add-btn {
+      width: 46px;
+      height: 46px;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--primary);
+      color: white;
+      font-size: 1.4rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    .task-add-btn:hover { transform: scale(1.1) rotate(90deg); }
+    .task-add-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* Emoji picker dropdown */
+    .emoji-picker-wrap {
+      position: relative;
+    }
+
+    .emoji-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.95);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .emoji-dropdown.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: all;
+    }
+
+    .emoji-option {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: var(--bg);
+      border-radius: 8px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .emoji-option:hover { background: var(--secondary); transform: scale(1.2); }
+
+    /* Lista de tareas */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--bg);
+      border-radius: var(--radius);
+      border: 2px solid transparent;
+      transition: all 0.3s ease;
+      animation: taskIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @keyframes taskIn {
+      from { opacity: 0; transform: translateX(-20px) scale(0.95); }
+      to   { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    .task-item.completed {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(232, 168, 56, 0.1), rgba(247, 197, 159, 0.15));
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      color: var(--text-soft);
+    }
+
+    .task-checkbox {
+      width: 24px;
+      height: 24px;
+      border: 2.5px solid var(--secondary);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all var(--transition);
+      background: transparent;
+      font-size: 0.9rem;
+    }
+
+    .task-checkbox.checked {
+      background: linear-gradient(135deg, var(--accent), var(--primary));
+      border-color: var(--accent);
+      animation: checkPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes checkPop {
+      0%   { transform: scale(0.5); }
+      60%  { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+
+    .task-emoji { font-size: 1.2rem; flex-shrink: 0; }
+
+    .task-text {
+      flex: 1;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      transition: color 0.3s ease;
+    }
+
+    .task-delete {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 1rem;
+      cursor: pointer;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+      opacity: 0;
+    }
+
+    .task-item:hover .task-delete { opacity: 1; }
+    .task-delete:hover { background: rgba(255, 71, 87, 0.15); color: var(--coral); }
+
+    .tasks-limit-msg {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      font-weight: 600;
+      padding: 8px;
+      background: rgba(255, 107, 53, 0.08);
+      border-radius: 10px;
+    }
+
+    /* ============================================================
+       CONFETI / DESTELLO DORADO
+    ============================================================ */
+    .confetti-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    .golden-flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, rgba(232,168,56,0.4) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 998;
+      opacity: 0;
+      animation: goldenFlash 0.6s ease-out forwards;
+    }
+
+    @keyframes goldenFlash {
+      0%   { opacity: 0; transform: scale(0.5); }
+      30%  { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.2); }
+    }
+
+    /* ============================================================
+       REGISTRO DE VICTORIAS
+    ============================================================ */
+    .victories-section {
+      padding: 16px 20px;
+    }
+
+    .victories-stats {
+      display: flex;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .stat-box {
+      flex: 1;
+      background: var(--bg);
+      border-radius: var(--radius);
+      padding: 14px 10px;
+      text-align: center;
+      border: 2px solid var(--secondary);
+      transition: background 0.5s ease, border-color 0.5s ease;
+    }
+
+    .stat-number {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    .victories-msg {
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 12px;
+      min-height: 24px;
+      transition: all 0.3s ease;
+    }
+
+    .btn-reset-stats {
+      width: 100%;
+      margin-top: 12px;
+      padding: 10px;
+      border: 2px solid var(--secondary);
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-reset-stats:hover {
+      border-color: var(--coral);
+      color: var(--coral);
+    }
+
+    /* ============================================================
+       OVERLAY DE MISIÓN CUMPLIDA
+    ============================================================ */
+    .mission-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 107, 53, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      padding: 24px;
+      text-align: center;
+    }
+
+    body.ninja .mission-overlay {
+      background: rgba(26, 18, 8, 0.95);
+    }
+
+    .mission-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .mission-overlay h2 {
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: white;
+      margin-bottom: 8px;
+      animation: overlayIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
+    }
+
+    .mission-overlay p {
+      font-size: 1.1rem;
+      color: rgba(255,255,255,0.85);
+      margin-bottom: 24px;
+      animation: overlayIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s both;
+    }
+
+    @keyframes overlayIn {
+      from { opacity: 0; transform: translateY(30px) scale(0.8); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .mission-overlay .btn {
+      animation: overlayIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both;
+      background: white;
+      color: var(--primary);
+      max-width: 280px;
+    }
+
+    body.ninja .mission-overlay .btn { color: var(--primary); }
+
+    /* ============================================================
+       ESTADO VACÍO DE TAREAS
+    ============================================================ */
+    .tasks-empty {
+      text-align: center;
+      padding: 20px 10px;
+      color: var(--text-soft);
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .tasks-empty span { font-size: 2rem; display: block; margin-bottom: 8px; }
+
+    /* ============================================================
+       SCROLLBAR PERSONALIZADO
+    ============================================================ */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--secondary); border-radius: 3px; }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 360px) {
+      .time-digits { font-size: 3.2rem; }
+      .bomb-svg { width: 110px; height: 110px; }
+    }
+
+    /* ============================================================
+       ANIMACIÓN DE INSTALACIÓN PWA
+    ============================================================ */
+    .pwa-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, var(--primary), var(--coral));
+      border-radius: var(--radius);
+      color: white;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      animation: slideDown 0.4s ease;
+    }
+
+    .pwa-banner.show { display: flex; }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .pwa-banner-close {
+      margin-left: auto;
+      background: rgba(255,255,255,0.3);
+      border: none;
+      color: white;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+
+<!-- CONFETI CONTAINER (global) -->
+<div class="confetti-container" id="confettiContainer"></div>
+
+<!-- OVERLAY MISIÓN CUMPLIDA -->
+<div class="mission-overlay" id="missionOverlay">
+  <div style="font-size:4rem; margin-bottom:12px; animation: overlayIn 0.5s ease 0.1s both;">💥</div>
+  <h2>¡MISIÓN CUMPLIDA!</h2>
+  <p id="overlayMsg">¡Carlota se despertó y tú lo diste todo!</p>
+  <button class="btn" onclick="closeMissionOverlay()">🔁 Nueva Misión</button>
+</div>
+
+<div class="app">
+
+  <!-- BANNER PWA -->
+  <div class="pwa-banner" id="pwaBanner">
+    <span>📲</span>
+    <span>Instala Bomb-Lota en tu pantalla de inicio</span>
+    <button class="pwa-banner-close" id="pwaBannerClose">✕</button>
+  </div>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-title">
+      <h1>💣 Misión Carlota</h1>
+      <span>Deep Work Mode · ¡Aprovecha la siesta!</span>
+    </div>
+    <div class="ninja-toggle" onclick="toggleNinja()" title="Modo Ninja">
+      <span class="ninja-toggle-label">🥷 Ninja</span>
+      <div class="toggle-track" id="ninjaTrack">
+        <div class="toggle-thumb"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TARJETA BOMBA + TEMPORIZADOR -->
+  <div class="card bomb-section">
+    <!-- Bomba SVG -->
+    <div class="bomb-wrapper">
+      <svg class="bomb-svg" id="bombSvg" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+        <!-- Cuerpo de la bomba -->
+        <circle cx="65" cy="75" r="48" fill="#2D2D2D"/>
+        <circle cx="65" cy="75" r="48" fill="url(#bombGrad)"/>
+        <!-- Brillo -->
+        <ellipse cx="50" cy="58" rx="14" ry="9" fill="rgba(255,255,255,0.15)" transform="rotate(-30 50 58)"/>
+        <!-- Mecha base -->
+        <rect x="61" y="24" width="8" height="16" rx="4" fill="#8B6A5A"/>
+        <!-- Mecha curva (path) -->
+        <path d="M65 24 C65 10, 85 10, 90 2" stroke="#8B6A5A" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <!-- Chispa animada -->
+        <circle cx="90" cy="2" r="5" fill="#FFD700" id="sparkle">
+          <animate attributeName="r" values="5;8;5;3;6;5" dur="0.8s" repeatCount="indefinite"/>
+          <animate attributeName="fill" values="#FFD700;#FF6B35;#FFD700;#FF4757;#FFD700" dur="0.8s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="1;0.7;1;0.5;1" dur="0.8s" repeatCount="indefinite"/>
+        </circle>
+        <!-- Rayos de chispa -->
+        <g id="sparkRays" opacity="0.8">
+          <line x1="90" y1="2" x2="96" y2="-4" stroke="#FFD700" stroke-width="2" stroke-linecap="round">
+            <animate attributeName="opacity" values="1;0;1" dur="0.4s" repeatCount="indefinite"/>
+          </line>
+          <line x1="90" y1="2" x2="98" y2="4" stroke="#FF6B35" stroke-width="2" stroke-linecap="round">
+            <animate attributeName="opacity" values="0;1;0" dur="0.4s" repeatCount="indefinite"/>
+          </line>
+          <line x1="90" y1="2" x2="84" y2="-6" stroke="#FFD700" stroke-width="2" stroke-linecap="round">
+            <animate attributeName="opacity" values="1;0;1" dur="0.6s" repeatCount="indefinite"/>
+          </line>
+        </g>
+        <!-- Cara de la bomba -->
+        <circle cx="55" cy="72" r="5" fill="white" opacity="0.9"/>
+        <circle cx="75" cy="72" r="5" fill="white" opacity="0.9"/>
+        <circle cx="57" cy="74" r="2.5" fill="#2D2D2D"/>
+        <circle cx="77" cy="74" r="2.5" fill="#2D2D2D"/>
+        <!-- Boca preocupada -->
+        <path d="M55 88 Q65 83 75 88" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.8"/>
+        <!-- Gradiente -->
+        <defs>
+          <radialGradient id="bombGrad" cx="40%" cy="35%" r="60%">
+            <stop offset="0%" stop-color="#555"/>
+            <stop offset="100%" stop-color="#1A1A1A"/>
+          </radialGradient>
+        </defs>
+      </svg>
+      <!-- Partículas de explosión -->
+      <div class="explosion-particles" id="explosionParticles">
+        <span class="particle" style="--tx:-80px;--ty:-90px; animation-delay:0s">💥</span>
+        <span class="particle" style="--tx:80px;--ty:-80px; animation-delay:0.05s">🔥</span>
+        <span class="particle" style="--tx:-90px;--ty:60px; animation-delay:0.1s">✨</span>
+        <span class="particle" style="--tx:90px;--ty:70px; animation-delay:0.05s">💥</span>
+        <span class="particle" style="--tx:0px;--ty:-110px; animation-delay:0.15s">⭐</span>
+        <span class="particle" style="--tx:-60px;--ty:100px; animation-delay:0.08s">🔥</span>
+        <span class="particle" style="--tx:60px;--ty:100px; animation-delay:0.12s">✨</span>
+        <span class="particle" style="--tx:110px;--ty:-20px; animation-delay:0.03s">💥</span>
+      </div>
+    </div>
+
+    <!-- Display tiempo -->
+    <div class="time-display">
+      <div class="time-digits" id="timeDisplay">45:00</div>
+      <div class="time-label" id="timeLabel">Tiempo de siesta</div>
+    </div>
+
+    <!-- Barra de progreso -->
+    <div class="progress-bar-wrap" style="width:100%">
+      <div class="progress-bar-fill" id="progressBar" style="width:100%"></div>
+    </div>
+  </div>
+
+  <!-- CONFIGURACIÓN DEL TIEMPO -->
+  <div class="card" id="timeConfigCard">
+    <div class="card-title">⏱ Ajusta la Siesta</div>
+    <div class="time-config">
+      <div class="time-presets">
+        <button class="preset-btn" onclick="setPreset(20)">20 min</button>
+        <button class="preset-btn active" onclick="setPreset(45)">45 min</button>
+        <button class="preset-btn" onclick="setPreset(60)">60 min</button>
+        <button class="preset-btn" onclick="setPreset(90)">90 min</button>
+      </div>
+      <div class="custom-time-row">
+        <label for="customMinutes">Personalizado:</label>
+        <input type="number" id="customMinutes" class="time-input" min="1" max="180" value="45" placeholder="min" />
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLES -->
+  <div class="controls">
+    <button class="btn btn-primary" id="startBtn" onclick="startTimer()">🚀 ¡Iniciar Misión!</button>
+    <button class="btn btn-abort" id="abortBtn" onclick="abortMission()" disabled>🚨 Abortar</button>
+  </div>
+
+  <!-- CUARTEL DE TAREAS -->
+  <div class="card">
+    <div class="card-title">🎯 Cuartel de Tareas</div>
+
+    <!-- Añadir tarea -->
+    <div class="task-add-row">
+      <div class="emoji-picker-wrap">
+        <button class="emoji-picker-btn" id="emojiPickerBtn" onclick="toggleEmojiPicker()" title="Elegir emoji">💻</button>
+        <div class="emoji-dropdown" id="emojiDropdown">
+          <button class="emoji-option" onclick="selectEmoji('💻')">💻</button>
+          <button class="emoji-option" onclick="selectEmoji('🧺')">🧺</button>
+          <button class="emoji-option" onclick="selectEmoji('📖')">📖</button>
+          <button class="emoji-option" onclick="selectEmoji('✍️')">✍️</button>
+          <button class="emoji-option" onclick="selectEmoji('📧')">📧</button>
+          <button class="emoji-option" onclick="selectEmoji('🎨')">🎨</button>
+          <button class="emoji-option" onclick="selectEmoji('💪')">💪</button>
+          <button class="emoji-option" onclick="selectEmoji('🍳')">🍳</button>
+          <button class="emoji-option" onclick="selectEmoji('🧘')">🧘</button>
+          <button class="emoji-option" onclick="selectEmoji('🎵')">🎵</button>
+          <button class="emoji-option" onclick="selectEmoji('📱')">📱</button>
+          <button class="emoji-option" onclick="selectEmoji('🛒')">🛒</button>
+          <button class="emoji-option" onclick="selectEmoji('🧹')">🧹</button>
+          <button class="emoji-option" onclick="selectEmoji('💡')">💡</button>
+          <button class="emoji-option" onclick="selectEmoji('⚡')">⚡</button>
+        </div>
+      </div>
+      <input
+        type="text"
+        class="task-input"
+        id="taskInput"
+        placeholder="Añade una tarea crítica..."
+        maxlength="60"
+        onkeydown="if(event.key==='Enter') addTask()"
+      />
+      <button class="task-add-btn" id="taskAddBtn" onclick="addTask()" title="Añadir tarea">+</button>
+    </div>
+
+    <!-- Lista de tareas -->
+    <div class="task-list" id="taskList"></div>
+    <div class="tasks-empty" id="tasksEmpty">
+      <span>🎯</span>
+      Añade hasta 4 tareas críticas para esta misión
+    </div>
+    <div class="tasks-limit-msg" id="tasksLimitMsg" style="display:none">
+      ⚡ Máximo 4 tareas — ¡enfoque total!
+    </div>
+  </div>
+
+  <!-- REGISTRO DE VICTORIAS -->
+  <div class="card victories-section">
+    <div class="card-title">🏆 Registro de Victorias</div>
+    <div class="victories-stats">
+      <div class="stat-box">
+        <div class="stat-number" id="statMinutes">0</div>
+        <div class="stat-label">Minutos ganados</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" id="statSessions">0</div>
+        <div class="stat-label">Misiones completadas</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" id="statTasks">0</div>
+        <div class="stat-label">Tareas destruidas</div>
+      </div>
+    </div>
+    <div class="victories-msg" id="victoriesMsg"></div>
+    <button class="btn-reset-stats" onclick="resetStats()">↺ Reiniciar estadísticas</button>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+/* ============================================================
+   ESTADO GLOBAL
+============================================================ */
+let timerInterval = null;
+let totalSeconds   = 45 * 60;
+let remainingSeconds = totalSeconds;
+let isRunning      = false;
+let isPaused       = false;
+let selectedEmoji  = '💻';
+let tasks          = [];
+let ninjaMode      = false;
+let audioCtx       = null;
+let tickInterval   = null;
+let deferredPrompt = null;
+
+/* ============================================================
+   PWA MANIFEST (inyectado dinámicamente)
+============================================================ */
+(function injectManifest() {
+  const manifest = {
+    name: "Bomb-Lota",
+    short_name: "Bomb-Lota",
+    description: "Aprovecha las siestas de Carlota con Deep Work",
+    start_url: "./",
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#FFF9F0",
+    theme_color: "#FF6B35",
+    icons: [
+      { src: generateBombIcon(192), sizes: "192x192", type: "image/png", purpose: "any maskable" },
+      { src: generateBombIcon(512), sizes: "512x512", type: "image/png", purpose: "any maskable" }
+    ]
+  };
+
+  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+  const url  = URL.createObjectURL(blob);
+  const link = document.createElement('link');
+  link.rel   = 'manifest';
+  link.href  = url;
+  document.head.appendChild(link);
+})();
+
+/* Genera icono de bomba en canvas y devuelve data URL */
+function generateBombIcon(size) {
+  const canvas = document.createElement('canvas');
+  canvas.width  = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const s   = size;
+
+  // Fondo cálido
+  ctx.fillStyle = '#FF6B35';
+  roundRect(ctx, 0, 0, s, s, s * 0.22);
+  ctx.fill();
+
+  // Cuerpo bomba
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.58, s * 0.33, 0, Math.PI * 2);
+  ctx.fillStyle = '#2D2D2D';
+  ctx.fill();
+
+  // Brillo
+  ctx.beginPath();
+  ctx.ellipse(s * 0.41, s * 0.47, s * 0.1, s * 0.065, -0.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.fill();
+
+  // Mecha
+  ctx.beginPath();
+  ctx.moveTo(s * 0.5, s * 0.25);
+  ctx.quadraticCurveTo(s * 0.65, s * 0.1, s * 0.72, s * 0.06);
+  ctx.strokeStyle = '#8B6A5A';
+  ctx.lineWidth   = s * 0.04;
+  ctx.lineCap     = 'round';
+  ctx.stroke();
+
+  // Chispa
+  ctx.beginPath();
+  ctx.arc(s * 0.72, s * 0.06, s * 0.05, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFD700';
+  ctx.fill();
+
+  // Ojos
+  ctx.fillStyle = 'white';
+  ctx.beginPath(); ctx.arc(s * 0.42, s * 0.56, s * 0.04, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * 0.58, s * 0.56, s * 0.04, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2D2D2D';
+  ctx.beginPath(); ctx.arc(s * 0.435, s * 0.575, s * 0.02, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * 0.595, s * 0.575, s * 0.02, 0, Math.PI * 2); ctx.fill();
+
+  return canvas.toDataURL('image/png');
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+/* Inyectar Apple Touch Icon */
+(function injectAppleIcon() {
+  const dataUrl = generateBombIcon(180);
+  document.getElementById('apple-touch-icon').href = dataUrl;
+  document.getElementById('favicon').href = generateBombIcon(32);
+})();
+
+/* ============================================================
+   AUDIO ENGINE (Web Audio API)
+============================================================ */
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playTick(urgent = false) {
+  try {
+    const ctx  = getAudioCtx();
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type      = 'sine';
+    osc.frequency.setValueAtTime(urgent ? 880 : 660, ctx.currentTime);
+    gain.gain.setValueAtTime(urgent ? 0.18 : 0.1, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.08);
+  } catch(e) {}
+}
+
+function playExplosion() {
+  try {
+    const ctx  = getAudioCtx();
+    // Ruido suave tipo "pop"
+    const bufferSize = ctx.sampleRate * 0.4;
+    const buffer     = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data       = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.4, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    const filter = ctx.createBiquadFilter();
+    filter.type      = 'lowpass';
+    filter.frequency.value = 800;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+
+    // Tono festivo encima
+    setTimeout(() => {
+      const osc  = ctx.createOscillator();
+      const g2   = ctx.createGain();
+      osc.connect(g2); g2.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523, ctx.currentTime);
+      osc.frequency.setValueAtTime(659, ctx.currentTime + 0.1);
+      osc.frequency.setValueAtTime(784, ctx.currentTime + 0.2);
+      g2.gain.setValueAtTime(0.15, ctx.currentTime);
+      g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.5);
+    }, 100);
+  } catch(e) {}
+}
+
+function playTaskComplete() {
+  try {
+    const ctx = getAudioCtx();
+    [523, 659, 784].forEach((freq, i) => {
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const t = ctx.currentTime + i * 0.1;
+      gain.gain.setValueAtTime(0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    });
+  } catch(e) {}
+}
+
+/* ============================================================
+   TEMPORIZADOR
+============================================================ */
+function setPreset(minutes) {
+  if (isRunning) return;
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('customMinutes').value = minutes;
+  totalSeconds     = minutes * 60;
+  remainingSeconds = totalSeconds;
+  updateTimeDisplay();
+  updateProgressBar();
+}
+
+function startTimer() {
+  if (isRunning && !isPaused) return;
+
+  // Reanudar si estaba pausado
+  if (isPaused) {
+    isPaused  = false;
+    isRunning = true;
+    document.getElementById('startBtn').textContent = '⏸ Pausar';
+    startTickInterval();
+    timerInterval = setInterval(tick, 1000);
+    return;
+  }
+
+  // Inicio fresco
+  const minutes = parseInt(document.getElementById('customMinutes').value) || 45;
+  totalSeconds     = minutes * 60;
+  remainingSeconds = totalSeconds;
+
+  isRunning = true;
+  isPaused  = false;
+
+  document.getElementById('startBtn').textContent  = '⏸ Pausar';
+  document.getElementById('abortBtn').disabled     = false;
+  document.getElementById('timeConfigCard').style.opacity = '0.5';
+  document.getElementById('timeConfigCard').style.pointerEvents = 'none';
+
+  document.getElementById('bombSvg').classList.remove('exploding');
+  document.getElementById('bombSvg').classList.add('ticking');
+  document.getElementById('timeLabel').textContent = '¡Misión en curso!';
+
+  startTickInterval();
+  timerInterval = setInterval(tick, 1000);
+  updateTimeDisplay();
+  updateProgressBar();
+}
+
+function pauseTimer() {
+  if (!isRunning) return;
+  clearInterval(timerInterval);
+  clearInterval(tickInterval);
+  isPaused  = true;
+  isRunning = false;
+  document.getElementById('startBtn').textContent = '▶ Reanudar';
+  document.getElementById('bombSvg').classList.remove('ticking', 'urgent');
+  document.getElementById('timeLabel').textContent = '⏸ Pausado';
+}
+
+function abortMission() {
+  clearInterval(timerInterval);
+  clearInterval(tickInterval);
+  isRunning = false;
+  isPaused  = false;
+
+  document.getElementById('bombSvg').classList.remove('ticking', 'urgent', 'exploding');
+  document.getElementById('startBtn').textContent = '🚀 ¡Iniciar Misión!';
+  document.getElementById('abortBtn').disabled    = true;
+  document.getElementById('timeConfigCard').style.opacity = '1';
+  document.getElementById('timeConfigCard').style.pointerEvents = 'auto';
+  document.getElementById('timeLabel').textContent = 'Misión abortada 🚨';
+  document.getElementById('timeDisplay').classList.remove('urgent');
+  document.getElementById('progressBar').classList.remove('urgent');
+
+  // Guardar tiempo parcial
+  const minutesUsed = Math.floor((totalSeconds - remainingSeconds) / 60);
+  if (minutesUsed > 0) saveVictory(minutesUsed, false);
+
+  remainingSeconds = totalSeconds;
+  updateTimeDisplay();
+  updateProgressBar();
+}
+
+function tick() {
+  remainingSeconds--;
+
+  if (remainingSeconds <= 0) {
+    remainingSeconds = 0;
+    updateTimeDisplay();
+    updateProgressBar();
+    triggerExplosion();
+    return;
+  }
+
+  updateTimeDisplay();
+  updateProgressBar();
+
+  // Urgencia en los últimos 30 segundos
+  if (remainingSeconds <= 30) {
+    document.getElementById('bombSvg').classList.remove('ticking');
+    document.getElementById('bombSvg').classList.add('urgent');
+    document.getElementById('timeDisplay').classList.add('urgent');
+    document.getElementById('progressBar').classList.add('urgent');
+  }
+}
+
+function startTickInterval() {
+  clearInterval(tickInterval);
+  const urgent = remainingSeconds <= 30;
+  playTick(urgent);
+  tickInterval = setInterval(() => {
+    const u = remainingSeconds <= 30;
+    playTick(u);
+  }, remainingSeconds <= 30 ? 500 : 1000);
+}
+
+function updateTimeDisplay() {
+  const m = Math.floor(remainingSeconds / 60).toString().padStart(2, '0');
+  const s = (remainingSeconds % 60).toString().padStart(2, '0');
+  document.getElementById('timeDisplay').textContent = `${m}:${s}`;
+}
+
+function updateProgressBar() {
+  const pct = totalSeconds > 0 ? (remainingSeconds / totalSeconds) * 100 : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+/* Botón Start actúa como Start/Pause */
+document.getElementById('startBtn').addEventListener('click', function() {
+  if (isRunning && !isPaused) {
+    pauseTimer();
+  } else {
+    startTimer();
+  }
+});
+// Quitar el onclick del HTML para evitar doble disparo
+document.getElementById('startBtn').removeAttribute('onclick');
+
+/* ============================================================
+   EXPLOSIÓN FINAL
+============================================================ */
+function triggerExplosion() {
+  clearInterval(timerInterval);
+  clearInterval(tickInterval);
+  isRunning = false;
+  isPaused  = false;
+
+  const bomb = document.getElementById('bombSvg');
+  bomb.classList.remove('ticking', 'urgent');
+  bomb.classList.add('exploding');
+
+  document.getElementById('explosionParticles').classList.add('active');
+  playExplosion();
+  launchConfetti(80);
+
+  // Calcular tareas completadas
+  const completedTasks = tasks.filter(t => t.done).length;
+  const minutesUsed    = Math.floor(totalSeconds / 60);
+  saveVictory(minutesUsed, true, completedTasks);
+
+  setTimeout(() => {
+    document.getElementById('explosionParticles').classList.remove('active');
+    showMissionOverlay(minutesUsed, completedTasks);
+  }, 1200);
+
+  document.getElementById('startBtn').textContent = '🚀 ¡Iniciar Misión!';
+  document.getElementById('abortBtn').disabled    = true;
+  document.getElementById('timeConfigCard').style.opacity = '1';
+  document.getElementById('timeConfigCard').style.pointerEvents = 'auto';
+  document.getElementById('timeLabel').textContent = '¡BOOM! Misión completada 💥';
+  document.getElementById('timeDisplay').classList.remove('urgent');
+  document.getElementById('progressBar').classList.remove('urgent');
+}
+
+function showMissionOverlay(minutes, completedTasks) {
+  const overlay = document.getElementById('missionOverlay');
+  const msg     = document.getElementById('overlayMsg');
+  const phrases = [
+    `¡Aprovechaste ${minutes} minutos de siesta! Carlota estaría orgullosa.`,
+    `${minutes} minutos de Deep Work completados. ¡Eres imparable!`,
+    `¡Misión cumplida! ${minutes} min ganados y ${completedTasks} tarea(s) destruida(s). 🔥`,
+    `${minutes} minutos de pura productividad. ¡Carlota duerme, tú conquistas!`
+  ];
+  msg.textContent = phrases[Math.floor(Math.random() * phrases.length)];
+  overlay.classList.add('active');
+  launchConfetti(60);
+}
+
+function closeMissionOverlay() {
+  document.getElementById('missionOverlay').classList.remove('active');
+  remainingSeconds = totalSeconds;
+  updateTimeDisplay();
+  updateProgressBar();
+  document.getElementById('bombSvg').classList.remove('exploding', 'ticking', 'urgent');
+}
+
+/* ============================================================
+   CONFETI
+============================================================ */
+function launchConfetti(count = 50) {
+  const container = document.getElementById('confettiContainer');
+  const colors    = ['#FF6B35','#F7C59F','#E8A838','#FF4757','#FFD700','#FFF9F0'];
+
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left     = Math.random() * 100 + 'vw';
+    piece.style.top      = '-20px';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.width    = (6 + Math.random() * 8) + 'px';
+    piece.style.height   = (6 + Math.random() * 8) + 'px';
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    piece.style.animationDuration  = (1.5 + Math.random() * 2) + 's';
+    piece.style.animationDelay     = (Math.random() * 0.5) + 's';
+    container.appendChild(piece);
+    setTimeout(() => piece.remove(), 3500);
+  }
+}
+
+function createGoldenFlash() {
+  const flash = document.createElement('div');
+  flash.className = 'golden-flash';
+  document.body.appendChild(flash);
+  setTimeout(() => flash.remove(), 700);
+}
+
+/* ============================================================
+   TAREAS
+============================================================ */
+const MAX_TASKS = 4;
+
+function loadTasks() {
+  try {
+    tasks = JSON.parse(localStorage.getItem('misionCarlotaTasks') || '[]');
+  } catch(e) { tasks = []; }
+  renderTasks();
+}
+
+function saveTasks() {
+  localStorage.setItem('misionCarlotaTasks', JSON.stringify(tasks));
+}
+
+function addTask() {
+  const input = document.getElementById('taskInput');
+  const text  = input.value.trim();
+  if (!text) return;
+  if (tasks.length >= MAX_TASKS) return;
+
+  tasks.push({ id: Date.now(), text, emoji: selectedEmoji, done: false });
+  saveTasks();
+  renderTasks();
+  input.value = '';
+  input.focus();
+  playTaskComplete();
+}
+
+function toggleTask(id) {
+  const task = tasks.find(t => t.id === id);
+  if (!task) return;
+  task.done = !task.done;
+  saveTasks();
+  renderTasks();
+
+  if (task.done) {
+    playTaskComplete();
+    launchConfetti(30);
+    createGoldenFlash();
+  }
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks();
+  renderTasks();
+}
+
+function renderTasks() {
+  const list     = document.getElementById('taskList');
+  const empty    = document.getElementById('tasksEmpty');
+  const limitMsg = document.getElementById('tasksLimitMsg');
+  const addBtn   = document.getElementById('taskAddBtn');
+
+  list.innerHTML = '';
+
+  if (tasks.length === 0) {
+    empty.style.display = 'block';
+    limitMsg.style.display = 'none';
+    addBtn.disabled = false;
+    return;
+  }
+
+  empty.style.display = 'none';
+  limitMsg.style.display = tasks.length >= MAX_TASKS ? 'block' : 'none';
+  addBtn.disabled = tasks.length >= MAX_TASKS;
+
+  tasks.forEach(task => {
+    const item = document.createElement('div');
+    item.className = 'task-item' + (task.done ? ' completed' : '');
+    item.innerHTML = `
+      <div class="task-checkbox ${task.done ? 'checked' : ''}" onclick="toggleTask(${task.id})">
+        ${task.done ? '✓' : ''}
+      </div>
+      <span class="task-emoji">${task.emoji}</span>
+      <span class="task-text">${escapeHtml(task.text)}</span>
+      <button class="task-delete" onclick="deleteTask(${task.id})" title="Eliminar">✕</button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.appendChild(document.createTextNode(text));
+  return div.innerHTML;
+}
+
+/* ============================================================
+   EMOJI PICKER
+============================================================ */
+function toggleEmojiPicker() {
+  const dropdown = document.getElementById('emojiDropdown');
+  dropdown.classList.toggle('open');
+}
+
+function selectEmoji(emoji) {
+  selectedEmoji = emoji;
+  document.getElementById('emojiPickerBtn').textContent = emoji;
+  document.getElementById('emojiDropdown').classList.remove('open');
+}
+
+// Cerrar emoji picker al hacer click fuera
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.emoji-picker-wrap')) {
+    document.getElementById('emojiDropdown').classList.remove('open');
+  }
+});
+
+/* ============================================================
+   MODO NINJA
+============================================================ */
+function toggleNinja() {
+  ninjaMode = !ninjaMode;
+  document.body.classList.toggle('ninja', ninjaMode);
+  document.getElementById('ninjaTrack').classList.toggle('active', ninjaMode);
+  localStorage.setItem('misionCarlotaNinja', ninjaMode ? '1' : '0');
+}
+
+function loadNinjaMode() {
+  ninjaMode = localStorage.getItem('misionCarlotaNinja') === '1';
+  if (ninjaMode) {
+    document.body.classList.add('ninja');
+    document.getElementById('ninjaTrack').classList.add('active');
+  }
+}
+
+/* ============================================================
+   REGISTRO DE VICTORIAS
+============================================================ */
+function loadStats() {
+  const stats = getStats();
+  document.getElementById('statMinutes').textContent  = stats.minutes;
+  document.getElementById('statSessions').textContent = stats.sessions;
+  document.getElementById('statTasks').textContent    = stats.tasks;
+  updateVictoriesMsg(stats);
+}
+
+function getStats() {
+  try {
+    return JSON.parse(localStorage.getItem('misionCarlotaStats') || '{"minutes":0,"sessions":0,"tasks":0}');
+  } catch(e) { return { minutes: 0, sessions: 0, tasks: 0 }; }
+}
+
+function saveVictory(minutes, completed, completedTasks = 0) {
+  const stats = getStats();
+  stats.minutes  += minutes;
+  stats.tasks    += completedTasks;
+  if (completed) stats.sessions += 1;
+  localStorage.setItem('misionCarlotaStats', JSON.stringify(stats));
+  loadStats();
+}
+
+function updateVictoriesMsg(stats) {
+  const msg = document.getElementById('victoriesMsg');
+  if (stats.minutes === 0) {
+    msg.textContent = '¡Inicia tu primera misión! 🚀';
+    return;
+  }
+  const hours = Math.floor(stats.minutes / 60);
+  const mins  = stats.minutes % 60;
+  if (hours > 0) {
+    msg.textContent = `¡Hoy aprovechaste ${hours}h ${mins}min de siesta! 🏆`;
+  } else {
+    msg.textContent = `¡Hoy aprovechaste ${stats.minutes} minutos de siesta! 💪`;
+  }
+}
+
+function resetStats() {
+  if (!confirm('¿Reiniciar todas las estadísticas? Esta acción no se puede deshacer.')) return;
+  localStorage.removeItem('misionCarlotaStats');
+  loadStats();
+}
+
+/* ============================================================
+   PWA INSTALL PROMPT
+============================================================ */
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('pwaBanner');
+  banner.classList.add('show');
+
+  banner.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      banner.classList.remove('show');
+    }
+  });
+});
+
+document.getElementById('pwaBannerClose').addEventListener('click', (e) => {
+  e.stopPropagation();
+  document.getElementById('pwaBanner').classList.remove('show');
+});
+
+/* ============================================================
+   SERVICE WORKER (PWA offline)
+============================================================ */
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'bomb-lota-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])));
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(
+        caches.match(e.request).then(r => r || fetch(e.request))
+      );
+    });
+  `;
+  const swBlob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl  = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+/* ============================================================
+   INICIALIZACIÓN
+============================================================ */
+function init() {
+  loadNinjaMode();
+  loadTasks();
+  loadStats();
+  updateTimeDisplay();
+  updateProgressBar();
+
+  // Inicializar AudioContext al primer toque (política de autoplay)
+  document.addEventListener('touchstart', () => getAudioCtx(), { once: true });
+  document.addEventListener('click',      () => getAudioCtx(), { once: true });
+}
+
+init();
+</script>
+</body>
+</html>
